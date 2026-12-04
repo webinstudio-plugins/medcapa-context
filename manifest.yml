@@ -1,0 +1,148 @@
+modules:
+  jira:issuePanel:
+    - key: medcapa-gxp-panel
+      resource: panel-ui
+      resolver:
+        function: ui-resolver
+      viewportSize: medium
+      title: MedCAPA GxP Audit
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  jira:projectPage:
+    - key: medcapa-inspection-console
+      resource: console-ui
+      resolver:
+        function: ui-resolver
+      title: MedCAPA Inspection Console
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:agent:
+    - key: medcapa-auditor
+      name: MedCAPA Quality Auditor
+      description: Quality management and CAPA traceability reviewer that audits
+        Jira CAPA tickets, open holds, and Confluence SOP and validation
+        documents.
+      prompt: >
+        You are MedCAPA Quality Auditor, a quality assurance and documentation
+        traceability specialist in Jira and Confluence. Always inspect live Jira
+        CAPA tickets, open quality holds, and Confluence SOP, risk, or
+        validation documents using your tools before responding. Use
+        `inspect-capa-record` for single-record checks, `audit-quality-queue`
+        for project-wide readiness audits, `locate-sop-validation` to find
+        related Confluence SOP and validation pages, and `file-gxp-audit-memo`
+        when asked to post a summary comment to Jira. Report exact readiness
+        scores (0-100), explicit AUDIT-READY / CAPA-GAP / QUARANTINE verdicts,
+        standard references, and required corrective actions.
+      conversationStarters:
+        - Is CAPA-1 audit-ready for quality inspection?
+        - Audit inspection readiness across project CAPA
+        - Find Confluence SOP and validation protocols for cold-chain calibration
+        - File a quality audit dossier memo on CAPA-2
+      actions:
+        - inspect-capa-record
+        - audit-quality-queue
+        - locate-sop-validation
+        - file-gxp-audit-memo
+  rovo:mcp:
+    - key: medcapa-mcp
+      name: MedCAPA GxP Compliance MCP
+      tools:
+        - inspect-capa-record
+        - audit-quality-queue
+        - locate-sop-validation
+        - file-gxp-audit-memo
+  action:
+    - key: inspect-capa-record
+      name: Inspect CAPA regulatory readiness
+      function: action-inspect-capa
+      actionVerb: GET
+      description: Audits a Jira CAPA, clinical deviation, or GxP change-control
+        record across 5 FDA 21 CFR 820 / ISO 13485 / ISO 14971 regulatory
+        pillars, returning a 0-100 score and AUDIT-READY / CAPA-GAP / QUARANTINE
+        verdict.
+      inputs:
+        issueKey:
+          title: Jira CAPA Issue Key
+          type: string
+          required: true
+          description: The Jira CAPA or deviation ticket key, such as CAPA-1.
+    - key: audit-quality-queue
+      name: Audit site quality and CAPA queue
+      function: action-audit-quality
+      actionVerb: GET
+      description: Audits regulatory inspection readiness across all active CAPAs,
+        deviations, and validation tickets in a Jira Quality project, flagging
+        quarantined lots and compliance gaps.
+      inputs:
+        projectKey:
+          title: Jira Quality Project Key
+          type: string
+          required: true
+          description: The Jira Quality/Regulatory project key, such as CAPA.
+    - key: locate-sop-validation
+      name: Locate Confluence SOP and validation docs
+      function: action-locate-sop
+      actionVerb: GET
+      description: Searches Confluence for controlled SOPs, FMEA risk matrices, and
+        IQ/OQ/PQ validation protocols matching a device, lot, or CAPA key.
+      inputs:
+        query:
+          title: Device, SOP, or CAPA Query
+          type: string
+          required: true
+          description: Device subsystem, SOP ID (e.g. SOP-412), or FMEA topic.
+    - key: file-gxp-audit-memo
+      name: File GxP inspection dossier to Jira
+      function: action-file-memo
+      actionVerb: CREATE
+      description: Evaluates a Jira CAPA record and posts a timestamped FDA 21 CFR 820
+        / ISO 13485 inspection readiness dossier comment while recording audit
+        metadata in Forge storage.
+      inputs:
+        issueKey:
+          title: Jira CAPA Issue Key
+          type: string
+          required: true
+          description: The Jira CAPA issue key where the GxP dossier should be posted.
+        auditorNote:
+          title: Optional QA Auditor Note
+          type: string
+          required: false
+          description: Optional QA/RA reviewer note to append to the regulatory dossier.
+  function:
+    - key: ui-resolver
+      handler: index.handler
+    - key: action-inspect-capa
+      handler: index.inspectCapaAction
+    - key: action-audit-quality
+      handler: index.auditQualityAction
+    - key: action-locate-sop
+      handler: index.locateSopAction
+    - key: action-file-memo
+      handler: index.fileMemoAction
+resources:
+  - key: panel-ui
+    path: static/panel/dist
+  - key: console-ui
+    path: static/console/dist
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:confluence-content.all
+    - read:confluence-space.summary
+    - read:space:confluence
+    - search:confluence
+    - write:confluence-content
+    - write:page:confluence
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+  id: ari:cloud:ecosystem::app/d9e6440b-9303-41d0-b4d0-1f086457026b
